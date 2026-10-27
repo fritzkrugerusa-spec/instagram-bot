@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
 from io import BytesIO
 from typing import Any, Callable
 from urllib.parse import parse_qs
@@ -9,6 +10,7 @@ from urllib.parse import parse_qs
 from .config import Settings, build_service
 from .security import verify_meta_signature
 from .service import LeadAutomationService
+from .observability import log_event
 
 
 logger = logging.getLogger(__name__)
@@ -34,6 +36,8 @@ def create_application(
     def application(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "")
+        request_id = environ.get("HTTP_X_REQUEST_ID") or uuid.uuid4().hex[:12]
+        log_event(logger, "http_request_received", request_id=request_id, method=method, path=path)
         if method in {"GET", "HEAD"} and path in {"/healthz", "/health"}:
             result = {"ok": True, "service": "sanacore-instagram-bot"}
             if method == "HEAD":
@@ -49,6 +53,7 @@ def create_application(
             token = query.get("hub.verify_token", [""])[0]
             challenge = query.get("hub.challenge", [""])[0]
             if mode != "subscribe" or not expected_verify_token or token != expected_verify_token:
+                log_event(logger, "webhook_verification_failed", level=logging.WARNING, request_id=request_id)
                 return _json_response(start_response, "403 Forbidden", {"ok": False, "error": "verification_failed"})
             body = challenge.encode("utf-8")
             start_response("200 OK", [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", str(len(body)))])
@@ -66,6 +71,7 @@ def create_application(
         signature = environ.get("HTTP_X_HUB_SIGNATURE_256")
         logger.info("webhook_received path=%s bytes=%d signature_present=%s", path, content_length, bool(signature))
         if not verify_meta_signature(raw_body, signature, expected_app_secret):
+            log_event(logger, "webhook_signature_rejected", level=logging.WARNING, request_id=request_id)
             return _json_response(start_response, "403 Forbidden", {"ok": False, "error": "invalid_signature"})
         try:
             payload = json.loads(raw_body.decode("utf-8"))
@@ -74,9 +80,10 @@ def create_application(
         if not isinstance(payload, dict):
             return _json_response(start_response, "400 Bad Request", {"ok": False, "error": "invalid_payload"})
         try:
-            result = automation.process_payload(payload)
+            result = automation.process_payload(payload, request_id=request_id)
         except Exception:
             logger.exception("webhook_processing_failed")
+            log_event(logger, "webhook_processing_failed", level=logging.ERROR, request_id=request_id)
             return _json_response(start_response, "500 Internal Server Error", {"ok": False, "error": "processing_failed"})
         return _json_response(start_response, "200 OK", {"ok": True, **result})
 

@@ -7,7 +7,7 @@ from wsgiref.simple_server import make_server
 from sanacore_bot.web import create_application
 
 
-logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(message)s")
 application = create_application()
 
 

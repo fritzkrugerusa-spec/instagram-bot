@@ -14,6 +14,10 @@
 - Без токена Instagram работает безопасный dry-run: сообщения не уходят в Meta.
 - `render.yaml` и `app.py` готовы для Render.
 
+### Диагностика по логам
+
+Ищите последовательность событий `http_request_received` → `webhook_received` → `webhook_payload_received` → `store_keyword_matched` → `reply_send_succeeded`. Если есть только `healthz`, Meta не доставляет webhook. Если есть `webhook_signature_rejected`, неверен `META_APP_SECRET`. Если есть `meta_send_http_error` или `meta_send_unreachable`, проверяйте токен, `INSTAGRAM_ACCOUNT_ID`, permission и версию Graph API. Полный текст сообщений и токены в логах не выводятся.
+
 ## Локальный запуск
 
 Нужен Python 3.10+; runtime использует стандартную библиотеку.
