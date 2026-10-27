@@ -45,7 +45,7 @@ def create_application(
                 start_response("200 OK", [("Content-Type", "application/json"), ("Content-Length", str(len(body)))])
                 return [b""]
             return _json_response(start_response, "200 OK", result)
-        if path not in {"/webhook/instagram", "/instagram/webhook"}:
+        if path not in {"/webhook/instagram", "/instagram/webhook", "/instagram"}:
             return _json_response(start_response, "404 Not Found", {"ok": False, "error": "not_found"})
         if method == "GET":
             query = parse_qs(environ.get("QUERY_STRING", ""))

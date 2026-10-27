@@ -8,7 +8,7 @@ The default language is English. Kazakh (`kk`) and Russian (`ru`) templates are 
 
 ## Webhook contract
 
-- `GET /webhook/instagram` and `GET /instagram/webhook`: Meta verification query `hub.mode`, `hub.verify_token`, `hub.challenge`; successful response is the raw challenge text.
+- `GET /webhook/instagram` and `GET /instagram/webhook`: Meta verification query `hub.mode`, `hub.verify_token`, `hub.challenge`; successful response is the raw challenge text. `/instagram` remains as a legacy-compatible alias.
 - `POST /webhook/instagram` and `POST /instagram/webhook`: raw JSON body, `X-Hub-Signature-256: sha256=<hex>`, and an Instagram webhook payload with `object: "instagram"` and `entry[].messaging[].message`.
 - Successful POST response: `{"ok": true, "processed": n, "duplicates": n}`.
 - Errors use a generic JSON shape: `{"ok": false, "error": "..."}`; secrets, stack traces, and raw message text are not returned.
