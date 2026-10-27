@@ -1,0 +1,9 @@
+- [x] Python starter service and locale template structure
+- [x] `STORE` flow and lead field collection
+- [x] Webhook verification and HMAC signature validation
+- [x] Duplicate event handling and status transitions
+- [x] Render manifest and environment template
+- [x] Core tests
+- [ ] Configure the Meta app, webhook subscription, permissions, and account
+- [ ] Choose a production admin destination and shared/persistent data store
+- [ ] Complete Meta App Review/access requirements before public launch

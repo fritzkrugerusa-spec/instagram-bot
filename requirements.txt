@@ -1,0 +1,2 @@
+# The application uses Python's standard library at runtime.
+# Render can use the built-in WSGI server fallback in app.py.
