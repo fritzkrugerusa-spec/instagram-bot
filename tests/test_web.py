@@ -60,6 +60,14 @@ class WebTests(unittest.TestCase):
         self.assertEqual(status, "200 OK")
         self.assertEqual(json.loads(body), {"ok": True, "processed": 0, "duplicates": 0})
 
+    def test_health_supports_get_head_and_legacy_health_path(self):
+        status, body = self.request("HEAD", "/healthz")
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(body, b"")
+        status, body = self.request("GET", "/health")
+        self.assertEqual(status, "200 OK")
+        self.assertIn(b"sanacore-instagram-bot", body)
+
 
 if __name__ == "__main__":
     unittest.main()

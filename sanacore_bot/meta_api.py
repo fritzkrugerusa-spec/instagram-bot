@@ -16,7 +16,7 @@ class DryRunMessenger:
 
 
 class MetaInstagramMessenger:
-    def __init__(self, access_token: str, instagram_account_id: str, api_version: str = "v25.0", timeout: float = 10.0) -> None:
+    def __init__(self, access_token: str, instagram_account_id: str, api_version: str = "v26.0", timeout: float = 10.0) -> None:
         self.access_token = access_token
         self.instagram_account_id = instagram_account_id
         self.api_version = api_version

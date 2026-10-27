@@ -10,6 +10,22 @@ from .service import LeadAutomationService
 from .storage import SQLiteLeadStore
 
 
+def load_local_env(path: str = ".env") -> None:
+    """Load simple KEY=value pairs locally without overriding real environment variables."""
+    env_file = Path(path)
+    if not env_file.is_file():
+        return
+    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
 @dataclass(frozen=True)
 class Settings:
     verify_token: str
@@ -22,12 +38,13 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        load_local_env()
         return cls(
             verify_token=os.getenv("INSTAGRAM_VERIFY_TOKEN", ""),
             app_secret=os.getenv("META_APP_SECRET", ""),
             access_token=os.getenv("INSTAGRAM_ACCESS_TOKEN", ""),
             instagram_account_id=os.getenv("INSTAGRAM_ACCOUNT_ID", ""),
-            api_version=os.getenv("META_GRAPH_API_VERSION", "v25.0"),
+            api_version=os.getenv("META_GRAPH_API_VERSION", "v26.0"),
             database_path=os.getenv("DATABASE_PATH", "data/leads.sqlite3"),
             admin_notification_url=os.getenv("ADMIN_NOTIFICATION_URL", ""),
         )

@@ -34,8 +34,13 @@ def create_application(
     def application(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "")
-        if method == "GET" and path == "/healthz":
-            return _json_response(start_response, "200 OK", {"ok": True, "service": "sanacore-instagram-bot"})
+        if method in {"GET", "HEAD"} and path in {"/healthz", "/health"}:
+            result = {"ok": True, "service": "sanacore-instagram-bot"}
+            if method == "HEAD":
+                body = json.dumps(result).encode("utf-8")
+                start_response("200 OK", [("Content-Type", "application/json"), ("Content-Length", str(len(body)))])
+                return [b""]
+            return _json_response(start_response, "200 OK", result)
         if path not in {"/webhook/instagram", "/instagram/webhook"}:
             return _json_response(start_response, "404 Not Found", {"ok": False, "error": "not_found"})
         if method == "GET":
@@ -59,6 +64,7 @@ def create_application(
             return _json_response(start_response, "413 Request Entity Too Large", {"ok": False, "error": "invalid_body_size"})
         raw_body = environ["wsgi.input"].read(content_length)
         signature = environ.get("HTTP_X_HUB_SIGNATURE_256")
+        logger.info("webhook_received path=%s bytes=%d signature_present=%s", path, content_length, bool(signature))
         if not verify_meta_signature(raw_body, signature, expected_app_secret):
             return _json_response(start_response, "403 Forbidden", {"ok": False, "error": "invalid_signature"})
         try:
