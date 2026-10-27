@@ -61,6 +61,19 @@ class WebTests(unittest.TestCase):
         self.assertEqual(result["status"], "200 OK")
         self.assertEqual(body, b"legacy123")
 
+    def test_verification_failure_does_not_echo_the_verify_token(self):
+        environ = {
+            "REQUEST_METHOD": "GET",
+            "PATH_INFO": "/webhook/instagram",
+            "QUERY_STRING": "hub.mode=subscribe&hub.verify_token=wrong-secret&hub.challenge=abc",
+            "CONTENT_LENGTH": "0",
+            "wsgi.input": __import__("io").BytesIO(),
+        }
+        result = {}
+        body = b"".join(self.application(environ, lambda status, headers: result.update(status=status)))
+        self.assertEqual(result["status"], "403 Forbidden")
+        self.assertNotIn(b"wrong-secret", body)
+
     def test_post_rejects_invalid_signature(self):
         payload = json.dumps({"object": "instagram"}).encode()
         status, _ = self.request("POST", "/webhook/instagram", payload, {"X-Hub-Signature-256": "sha256=bad"})

@@ -53,8 +53,24 @@ def create_application(
             token = query.get("hub.verify_token", [""])[0]
             challenge = query.get("hub.challenge", [""])[0]
             if mode != "subscribe" or not expected_verify_token or token != expected_verify_token:
-                log_event(logger, "webhook_verification_failed", level=logging.WARNING, request_id=request_id)
+                log_event(
+                    logger,
+                    "webhook_verification_failed",
+                    level=logging.WARNING,
+                    request_id=request_id,
+                    query_keys=sorted(query.keys()),
+                    mode=mode or None,
+                    has_verify_token=bool(token),
+                    verify_token_matches=bool(token and token == expected_verify_token),
+                    has_challenge=bool(challenge),
+                )
                 return _json_response(start_response, "403 Forbidden", {"ok": False, "error": "verification_failed"})
+            log_event(
+                logger,
+                "webhook_verification_succeeded",
+                request_id=request_id,
+                query_keys=sorted(query.keys()),
+            )
             body = challenge.encode("utf-8")
             start_response("200 OK", [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", str(len(body)))])
             return [body]
